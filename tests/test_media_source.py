@@ -9,8 +9,8 @@ import urllib.parse
 from aiohttp import hdrs
 import pytest
 
-from homeassistant.components.icloud.const import DOMAIN
-from homeassistant.components.icloud.media_source import PhotoCache
+from custom_components.icloud.const import DOMAIN
+from custom_components.icloud.media_source import PhotoCache
 from homeassistant.components.media_player import BrowseError, MediaClass
 from homeassistant.components.media_source import (
     URI_SCHEME,
@@ -23,8 +23,8 @@ from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from tests.common import AsyncMock, MockConfigEntry
-from tests.typing import ClientSessionGenerator
+from pytest_homeassistant_custom_component.common import AsyncMock, MockConfigEntry
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 
 @pytest.fixture(autouse=True)
@@ -805,11 +805,11 @@ async def test_media_source_view_streams_content_and_headers(
 
     with (
         patch(
-            "homeassistant.components.icloud.media_source.async_get_clientsession",
+            "custom_components.icloud.media_source.async_get_clientsession",
             return_value=mock_session,
         ),
         patch(
-            "homeassistant.components.icloud.media_source._get_photo_asset",
+            "custom_components.icloud.media_source._get_photo_asset",
             return_value=mock_photo,
         ),
     ):
@@ -862,7 +862,7 @@ async def test_media_source_view_streams_timeout(
 
     with (
         patch(
-            "homeassistant.components.icloud.media_source.async_get_clientsession",
+            "custom_components.icloud.media_source.async_get_clientsession",
             return_value=mock_session,
         ),
     ):
@@ -944,11 +944,11 @@ async def test_media_source_view_streams_content_and_headers_cache_tests(
 
     with (
         patch(
-            "homeassistant.components.icloud.media_source.async_get_clientsession",
+            "custom_components.icloud.media_source.async_get_clientsession",
             return_value=mock_session,
         ),
         patch(
-            "homeassistant.components.icloud.media_source._get_photo_asset",
+            "custom_components.icloud.media_source._get_photo_asset",
             return_value=mock_photo,
         ),
     ):

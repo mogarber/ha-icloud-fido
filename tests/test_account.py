@@ -4,8 +4,8 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-from homeassistant.components.icloud.account import IcloudAccount
-from homeassistant.components.icloud.const import (
+from custom_components.icloud.account import IcloudAccount
+from custom_components.icloud.const import (
     CONF_GPS_ACCURACY_THRESHOLD,
     CONF_MAX_INTERVAL,
     CONF_WITH_FAMILY,
@@ -18,13 +18,13 @@ from homeassistant.helpers.storage import Store
 
 from .const import DEVICE, MOCK_CONFIG, USER_INFO, USERNAME
 
-from tests.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
 @pytest.fixture(name="mock_store")
 def mock_store_fixture():
     """Mock the storage."""
-    with patch("homeassistant.components.icloud.account.Store") as store_mock:
+    with patch("custom_components.icloud.account.Store") as store_mock:
         store_instance = Mock(spec=Store)
         store_instance.path = "/mock/path"
         store_mock.return_value = store_instance
@@ -35,7 +35,7 @@ def mock_store_fixture():
 def mock_icloud_service_no_userinfo_fixture():
     """Mock PyiCloudService with devices as dict but no userInfo."""
     with patch(
-        "homeassistant.components.icloud.account.PyiCloudService"
+        "custom_components.icloud.account.IcloudService"
     ) as service_mock:
         service_instance = MagicMock()
         service_instance.requires_2fa = False
@@ -125,7 +125,7 @@ class MockDevicesContainer:
 def mock_icloud_service_fixture():
     """Mock PyiCloudService with iterable and indexable devices."""
     with patch(
-        "homeassistant.components.icloud.account.PyiCloudService",
+        "custom_components.icloud.account.IcloudService",
     ) as service_mock:
         service_instance = MagicMock()
         device_obj = MockAppleDevice(DEVICE)

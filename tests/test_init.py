@@ -5,20 +5,20 @@ from unittest.mock import Mock, patch
 from pyicloud.exceptions import PyiCloudFailedLoginException
 import pytest
 
-from homeassistant.components.icloud.const import DOMAIN
+from custom_components.icloud.const import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from .const import MOCK_CONFIG, USERNAME
 
-from tests.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
 @pytest.fixture(name="service_2fa")
 def mock_controller_2fa_service():
     """Mock a successful 2fa service."""
     with patch(
-        "homeassistant.components.icloud.account.PyiCloudService"
+        "custom_components.icloud.account.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = True
         service_mock.return_value.requires_2sa = True
@@ -32,10 +32,10 @@ def mock_controller_2fa_service_failed():
     """Mock a failed 2fa service."""
     with (
         patch(
-            "homeassistant.components.icloud.account.PyiCloudService"
+            "custom_components.icloud.account.IcloudService"
         ) as service_mock,
         patch(
-            "homeassistant.components.icloud.config_flow.PyiCloudService", service_mock
+            "custom_components.icloud.config_flow.IcloudService", service_mock
         ),
     ):
         service_mock.side_effect = PyiCloudFailedLoginException("Invalid login")

@@ -5,7 +5,6 @@ import logging
 import operator
 from typing import TYPE_CHECKING, Any
 
-from pyicloud import PyiCloudService
 from pyicloud.exceptions import (
     PyiCloudFailedLoginException,
     PyiCloudNoDevicesException,
@@ -27,6 +26,7 @@ from homeassistant.util.async_ import run_callback_threadsafe
 from homeassistant.util.dt import utcnow
 from homeassistant.util.location import distance
 
+from .api import IcloudService
 from .const import (
     ATTR_ACCOUNT_FETCH_INTERVAL,
     ATTR_BATTERY,
@@ -89,7 +89,7 @@ class IcloudAccount:
 
         self._icloud_dir = icloud_dir
 
-        self.api: PyiCloudService | None = None
+        self.api: IcloudService | None = None
         self._owner_fullname: str | None = None
         self._family_members_fullname: dict[str, str] = {}
         self._devices: dict[str, IcloudDevice] = {}
@@ -108,7 +108,7 @@ class IcloudAccount:
     def setup(self) -> None:
         """Set up an iCloud account."""
         try:
-            self.api = PyiCloudService(
+            self.api = IcloudService(
                 self._username,
                 self._password,
                 self._icloud_dir.path,

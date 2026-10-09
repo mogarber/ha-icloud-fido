@@ -8,12 +8,12 @@ from pyicloud.exceptions import (
 )
 import pytest
 
-from homeassistant.components.icloud.config_flow import (
+from custom_components.icloud.config_flow import (
     CONF_REQUEST_NEW_CODE,
     CONF_TRUSTED_DEVICE,
     CONF_VERIFICATION_CODE,
 )
-from homeassistant.components.icloud.const import (
+from custom_components.icloud.const import (
     CONF_GPS_ACCURACY_THRESHOLD,
     CONF_MAX_INTERVAL,
     CONF_WITH_FAMILY,
@@ -36,13 +36,13 @@ from .const import (
     WITH_FAMILY,
 )
 
-from tests.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
 @pytest.fixture(name="icloud_bypass_setup", autouse=True)
 def icloud_bypass_setup_fixture():
     """Mock component setup."""
-    with patch("homeassistant.components.icloud.async_setup_entry", return_value=True):
+    with patch("custom_components.icloud.async_setup_entry", return_value=True):
         yield
 
 
@@ -50,9 +50,10 @@ def icloud_bypass_setup_fixture():
 def mock_controller_service():
     """Mock a successful service."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = False
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.requires_2sa = True
         service_mock.return_value.trusted_devices = TRUSTED_DEVICES
         service_mock.return_value.send_verification_code = Mock(return_value=True)
@@ -64,9 +65,10 @@ def mock_controller_service():
 def mock_controller_2fa_service():
     """Mock a successful 2fa service."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = True
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.requires_2sa = True
         service_mock.return_value.validate_2fa_code = Mock(return_value=True)
         service_mock.return_value.is_trusted_session = False
@@ -77,9 +79,10 @@ def mock_controller_2fa_service():
 def mock_controller_2fa_failed_request_service():
     """Mock a request failure 2fa service."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = True
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.requires_2sa = True
         service_mock.return_value.is_trusted_session = False
         yield service_mock
@@ -89,9 +92,10 @@ def mock_controller_2fa_failed_request_service():
 def mock_controller_service_authenticated():
     """Mock a successful service while already authenticate."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = False
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.requires_2sa = False
         service_mock.return_value.is_trusted_session = True
         service_mock.return_value.trusted_devices = TRUSTED_DEVICES
@@ -105,7 +109,7 @@ def mock_controller_service_authenticated():
 def mock_controller_service_password_authenticated(service_authenticated: MagicMock):
     """Mock a service that needs a password update."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService",
+        "custom_components.icloud.config_flow.IcloudService",
         return_value=service_authenticated(),
     ) as service_mock:
         yield service_mock
@@ -115,7 +119,7 @@ def mock_controller_service_password_authenticated(service_authenticated: MagicM
 def mock_controller_service_password_failed():
     """Mock a service that needs a password update but fails."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService",
+        "custom_components.icloud.config_flow.IcloudService",
         side_effect=[
             PyiCloudFailedLoginException(msg="Password updated"),
             PyiCloudFailedLoginException(msg="Password updated"),
@@ -128,9 +132,10 @@ def mock_controller_service_password_failed():
 def mock_controller_service_authenticated_no_device():
     """Mock a successful service while already authenticate, but without device."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = False
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.requires_2sa = False
         service_mock.return_value.trusted_devices = TRUSTED_DEVICES
         service_mock.return_value.send_verification_code = Mock(return_value=True)
@@ -143,9 +148,10 @@ def mock_controller_service_authenticated_no_device():
 def mock_controller_service_authenticated_not_trusted():
     """Mock a successful service already authenticated but not trusted."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = False
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.requires_2sa = False
         service_mock.return_value.is_trusted_session = False
         service_mock.return_value.trusted_devices = TRUSTED_DEVICES
@@ -159,9 +165,10 @@ def mock_controller_service_authenticated_not_trusted():
 def mock_controller_service_send_verification_code_failed():
     """Mock a failed service during sending verification code step."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = False
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.requires_2sa = True
         service_mock.return_value.trusted_devices = TRUSTED_DEVICES
         service_mock.return_value.send_verification_code = Mock(return_value=False)
@@ -172,9 +179,10 @@ def mock_controller_service_send_verification_code_failed():
 def mock_controller_service_validate_2fa_code_failed():
     """Mock a failed service during validation of 2FA verification code step."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = True
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.validate_2fa_code = Mock(return_value=False)
         yield service_mock
 
@@ -183,9 +191,10 @@ def mock_controller_service_validate_2fa_code_failed():
 def mock_controller_service_validate_verification_code_failed():
     """Mock a failed service during validation of verification code step."""
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService"
+        "custom_components.icloud.config_flow.IcloudService"
     ) as service_mock:
         service_mock.return_value.requires_2fa = False
+        service_mock.return_value.uses_security_key = False
         service_mock.return_value.requires_2sa = True
         service_mock.return_value.trusted_devices = TRUSTED_DEVICES
         service_mock.return_value.send_verification_code = Mock(return_value=True)
@@ -253,7 +262,7 @@ async def test_login_failed(hass: HomeAssistant) -> None:
     assert result["errors"] == {}
 
     with patch(
-        "homeassistant.components.icloud.config_flow.PyiCloudService",
+        "custom_components.icloud.config_flow.IcloudService",
         side_effect=PyiCloudFailedLoginException(msg="Invalid login"),
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -731,11 +740,11 @@ async def test_create_icloud_storage_dir(hass: HomeAssistant) -> None:
     """Test that the iCloud storage directory is created if it does not exist."""
     with (
         patch(
-            "homeassistant.components.icloud.config_flow.os.path.exists",
+            "custom_components.icloud.config_flow.os.path.exists",
             return_value=False,
         ) as mocked_path,
         patch(
-            "homeassistant.components.icloud.config_flow.os.makedirs"
+            "custom_components.icloud.config_flow.os.makedirs"
         ) as makedirs_mock,
     ):
         result = await hass.config_entries.flow.async_init(

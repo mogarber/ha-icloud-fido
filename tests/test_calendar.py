@@ -10,14 +10,14 @@ import pytest
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.calendar import DOMAIN as CALENDAR_DOMAIN
-from homeassistant.components.icloud.coordinator import CALENDAR_SCAN_INTERVAL
+from custom_components.icloud.coordinator import CALENDAR_SCAN_INTERVAL
 from homeassistant.const import ATTR_ENTITY_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from tests.common import (
+from pytest_homeassistant_custom_component.common import (
     AsyncMock,
     MockConfigEntry,
     async_fire_time_changed,
@@ -93,7 +93,7 @@ def mock_calendars(icloud_client: AsyncMock) -> MagicMock:
 async def _setup(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
     """Set up the config entry with only the calendar platform loaded."""
     config_entry.add_to_hass(hass)
-    with patch("homeassistant.components.icloud.PLATFORMS", [Platform.CALENDAR]):
+    with patch("custom_components.icloud.PLATFORMS", [Platform.CALENDAR]):
         await hass.config_entries.async_setup(config_entry.entry_id)
         await hass.async_block_till_done()
 

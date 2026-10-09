@@ -7,6 +7,9 @@
     },
     "error": {
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
+      "no_security_key": "No security key is connected to Home Assistant. Plug it into a USB port on the Home Assistant machine and try again.",
+      "security_key_failed": "Apple did not accept the security key. Check the logs, then submit again to retry with a new challenge.",
+      "security_key_timeout": "The security key was not touched in time. Submit again and touch it when it blinks.",
       "send_verification_code": "Failed to send verification code",
       "validate_verification_code": "Failed to verify your verification code, try again"
     },
@@ -18,6 +21,13 @@
         },
         "description": "Your previously entered password for {username} is no longer working. Update your password to keep using this integration.",
         "title": "[%key:common::config_flow::title::reauth%]"
+      },
+      "security_key": {
+        "title": "Apple Account security key",
+        "description": "Apple wants a security key to finish signing in ({key_names}). The key must be plugged into the Home Assistant machine.\n\nConnected keys: {connected}\n\nSelect Submit, then touch the key when it blinks. You have 60 seconds.",
+        "data": {
+          "security_key": "Security key"
+        }
       },
       "trusted_device": {
         "data": {

@@ -6,7 +6,6 @@ import os
 from typing import TYPE_CHECKING, Any, override
 
 import probatio
-from pyicloud import PyiCloudService
 from pyicloud.exceptions import (
     PyiCloudException,
     PyiCloudFailedLoginException,
@@ -18,6 +17,13 @@ from homeassistant.config_entries import SOURCE_USER, ConfigFlow, ConfigFlowResu
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.helpers.storage import Store
 
+from .api import (
+    IcloudService,
+    SecurityKeyError,
+    SecurityKeyTimeout,
+    list_security_keys,
+    security_key_label,
+)
 from .const import (
     CONF_GPS_ACCURACY_THRESHOLD,
     CONF_MAX_INTERVAL,
@@ -33,6 +39,7 @@ from .const import (
 CONF_TRUSTED_DEVICE = "trusted_device"
 CONF_VERIFICATION_CODE = "verification_code"
 CONF_REQUEST_NEW_CODE = "request_new_code"
+CONF_SECURITY_KEY = "security_key"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,6 +60,7 @@ class IcloudFlowHandler(ConfigFlow, domain=DOMAIN):
 
         self._trusted_device = None
         self._verification_code = None
+        self._refresh_challenge = False
 
         self._existing_entry_data: dict[str, Any] | None = None
         self._description_placeholders: dict[str, str] | None = None
@@ -145,7 +153,7 @@ class IcloudFlowHandler(ConfigFlow, domain=DOMAIN):
         if self.api is None:
             try:
                 self.api = await self.hass.async_add_executor_job(
-                    PyiCloudService,
+                    IcloudService,
                     self._username,
                     self._password,
                     Store(self.hass, STORAGE_VERSION, STORAGE_KEY).path,
@@ -158,6 +166,9 @@ class IcloudFlowHandler(ConfigFlow, domain=DOMAIN):
                 self.api = None
                 errors = {CONF_PASSWORD: "invalid_auth"}
                 return self._show_setup_form(user_input, errors, step_id)
+
+        if self.api.uses_security_key:
+            return await self.async_step_security_key()
 
         if self.api.requires_2fa:
             return await self.async_step_verification_code()
@@ -222,6 +233,9 @@ class IcloudFlowHandler(ConfigFlow, domain=DOMAIN):
 
         # Get the API from the existing entry runtime data
         self.api = self._get_reauth_entry().runtime_data.api
+        # Any security key challenge this API holds is from when the entry
+        # last set up, and Apple only accepts a fresh one.
+        self._refresh_challenge = True
 
         # If the API is None, it means the existing entry was never successfully authenticated,
         # so we need to show the setup form again to get the password.
@@ -241,6 +255,95 @@ class IcloudFlowHandler(ConfigFlow, domain=DOMAIN):
         and trigger 2FA challenge if needed.
         """
         return await self._validate_and_create_entry(user_input, "reauth_confirm")
+
+    async def async_step_security_key(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Sign in with a security key connected to Home Assistant."""
+        errors: dict[str, str] = {}
+
+        try:
+            keys = await self.hass.async_add_executor_job(list_security_keys)
+        except OSError as error:
+            _LOGGER.error("Could not look for connected security keys: %s", error)
+            keys = []
+
+        if user_input is not None:
+            if not keys:
+                errors["base"] = "no_security_key"
+            else:
+                key = keys[
+                    min(int(user_input.get(CONF_SECURITY_KEY, 0)), len(keys) - 1)
+                ]
+                errors = await self._confirm_security_key(key)
+
+            if not errors:
+                return await self.async_step_user(
+                    {
+                        CONF_USERNAME: self._username,
+                        CONF_PASSWORD: self._password,
+                        CONF_WITH_FAMILY: self._with_family,
+                        CONF_MAX_INTERVAL: self._max_interval,
+                        CONF_GPS_ACCURACY_THRESHOLD: self._gps_accuracy_threshold,
+                    }
+                )
+
+        schema: dict[Any, Any] = {}
+        if len(keys) > 1:
+            schema[probatio.Required(CONF_SECURITY_KEY, default=0)] = probatio.All(
+                probatio.Coerce(int),
+                probatio.In(
+                    {index: security_key_label(key) for index, key in enumerate(keys)}
+                ),
+            )
+
+        if TYPE_CHECKING:
+            assert self.api is not None
+        return self.async_show_form(
+            step_id="security_key",
+            data_schema=probatio.Schema(schema),
+            errors=errors,
+            description_placeholders={
+                "key_names": ", ".join(self.api.security_key_names or [])
+                or "your security key",
+                "connected": ", ".join(security_key_label(key) for key in keys)
+                or "none",
+            },
+        )
+
+    async def _confirm_security_key(self, key) -> dict[str, str]:
+        """Have Apple verify a signature from the security key."""
+        if TYPE_CHECKING:
+            assert self.api is not None
+
+        if self._refresh_challenge:
+            try:
+                await self.hass.async_add_executor_job(
+                    self.api.refresh_security_key_challenge
+                )
+            except PyiCloudException as error:
+                _LOGGER.error("Failed to start a new iCloud sign-in: %s", error)
+                return {"base": "security_key_failed"}
+            self._refresh_challenge = False
+            if not self.api.requires_2fa:
+                return {}
+            if not self.api.uses_security_key:
+                _LOGGER.error("Apple no longer asks for a security key")
+                return {"base": "security_key_failed"}
+
+        try:
+            await self.hass.async_add_executor_job(self.api.confirm_security_key, key)
+        except SecurityKeyTimeout:
+            errors = {"base": "security_key_timeout"}
+        except (SecurityKeyError, PyiCloudException, OSError) as error:
+            _LOGGER.error("Failed to sign in with the security key: %s", error)
+            errors = {"base": "security_key_failed"}
+        else:
+            return {}
+
+        # Apple only accepts one answer per challenge, so start over next time.
+        self._refresh_challenge = True
+        return errors
 
     async def async_step_trusted_device(
         self,

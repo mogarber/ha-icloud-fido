@@ -6,17 +6,18 @@ from unittest.mock import patch
 from pyicloud.services.photos import AlbumContainer, PhotoAlbumFolder, PhotoAsset
 import pytest
 
-from homeassistant.components.icloud.const import DOMAIN
+from custom_components.icloud.const import DOMAIN
 
-from tests.common import AsyncMock, MockConfigEntry
-from tests.typing import MagicMock
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from unittest.mock import AsyncMock
+from unittest.mock import MagicMock
 
 
 @pytest.fixture(autouse=True)
 def icloud_not_create_dir():
     """Mock component setup."""
     with patch(
-        "homeassistant.components.icloud.config_flow.os.path.exists", return_value=True
+        "custom_components.icloud.config_flow.os.path.exists", return_value=True
     ):
         yield
 
@@ -26,10 +27,10 @@ def mock_icloud_client() -> Generator[AsyncMock]:
     """Mock iCloud client."""
     with (
         patch(
-            "homeassistant.components.icloud.account.IcloudAccount", autospec=True
+            "custom_components.icloud.account.IcloudAccount", autospec=True
         ) as mock_client,
         patch(
-            "homeassistant.components.icloud.IcloudAccount",
+            "custom_components.icloud.IcloudAccount",
             new=mock_client,
         ),
     ):
@@ -139,3 +140,9 @@ def mock_config_entry() -> MockConfigEntry:
             "gps_accuracy_threshold": 0,
         },
     )
+
+
+@pytest.fixture(autouse=True)
+def auto_enable_custom_integrations(enable_custom_integrations):
+    """Load the icloud integration from custom_components."""
+    return

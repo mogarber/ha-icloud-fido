@@ -1,6 +1,6 @@
 """Constants for the iCloud tests."""
 
-from homeassistant.components.icloud.const import (
+from custom_components.icloud.const import (
     CONF_GPS_ACCURACY_THRESHOLD,
     CONF_MAX_INTERVAL,
     CONF_WITH_FAMILY,
