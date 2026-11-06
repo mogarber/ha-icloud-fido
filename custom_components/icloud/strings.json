@@ -6,28 +6,41 @@
       "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]"
     },
     "error": {
+      "accept_terms_failed": "Failed to accept the updated terms of service",
+      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
       "no_security_key": "No security key is connected to Home Assistant. Plug it into a USB port on the Home Assistant machine and try again.",
-      "security_key_failed": "Apple did not accept the security key. Check the logs, then submit again to retry with a new challenge.",
+      "security_key_failed": "Apple did not accept the security key. Submit again to retry.",
       "security_key_timeout": "The security key was not touched in time. Submit again and touch it when it blinks.",
       "send_verification_code": "Failed to send verification code",
+      "unknown": "[%key:common::config_flow::error::unknown%]",
       "validate_verification_code": "Failed to verify your verification code, try again"
     },
+    "initiate_flow": {
+      "user": "[%key:common::config_flow::initiate_flow::account%]"
+    },
     "step": {
+      "accept_terms": {
+        "description": "Apple has updated the terms of service for your Apple Account, and access to iCloud stays blocked until they are accepted. Submit to accept the updated terms and continue; the current terms are published at {terms_url}",
+        "title": "Accept updated terms of service"
+      },
       "reauth_confirm": {
         "data": {
           "password": "[%key:component::icloud::config::step::user::data::password%]",
           "username": "[%key:common::config_flow::data::email%]"
         },
-        "description": "Your previously entered password for {username} is no longer working. Update your password to keep using this integration.",
-        "title": "[%key:common::config_flow::title::reauth%]"
+        "description": "Your previously entered password for {username} is no longer working. Update your password to keep using the iCloud integration.",
+        "title": "iCloud authentication expired for {name}"
       },
       "security_key": {
-        "title": "Apple Account security key",
-        "description": "Apple wants a security key to finish signing in ({key_names}). The key must be plugged into the Home Assistant machine.\n\nConnected keys: {connected}\n\nSelect Submit, then touch the key when it blinks. You have 60 seconds.",
         "data": {
           "security_key": "Security key"
-        }
+        },
+        "data_description": {
+          "security_key": "The security key to sign in with."
+        },
+        "description": "Apple requires a security key ({key_names}) to finish signing in. The key must be plugged into the Home Assistant machine.\n\nSelect Submit, then touch the key when it blinks. You have {timeout} seconds.",
+        "title": "Apple Account security key"
       },
       "trusted_device": {
         "data": {
@@ -38,6 +51,7 @@
       },
       "user": {
         "data": {
+          "include_completed": "Include completed reminders",
           "password": "Main password (MFA)",
           "username": "[%key:common::config_flow::data::email%]",
           "with_family": "With family"
@@ -55,6 +69,97 @@
       }
     }
   },
+  "entity": {
+    "binary_sensor": {
+      "activation_lock": {
+        "name": "Activation lock"
+      },
+      "locating": {
+        "name": "Locating"
+      },
+      "location_accurate": {
+        "name": "Location accurate"
+      },
+      "location_current": {
+        "name": "Location current"
+      },
+      "location_services": {
+        "name": "Location services"
+      },
+      "lost_mode": {
+        "name": "Lost mode"
+      },
+      "low_power_mode": {
+        "name": "Low power mode"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "remote_lock": {
+        "name": "Remote lock"
+      },
+      "wipe_in_progress": {
+        "name": "Wipe in progress"
+      }
+    },
+    "button": {
+      "play_sound": {
+        "name": "Play sound"
+      }
+    },
+    "sensor": {
+      "altitude": {
+        "name": "Altitude"
+      },
+      "battery_status": {
+        "name": "Battery status",
+        "state": {
+          "charging": "Charging",
+          "full": "Full",
+          "not_charging": "Not charging"
+        }
+      },
+      "device_status": {
+        "name": "Status",
+        "state": {
+          "error": "Error",
+          "offline": "Offline",
+          "online": "Online",
+          "pending": "Pending",
+          "unregistered": "Unregistered"
+        }
+      },
+      "floor_level": {
+        "name": "Floor"
+      },
+      "last_location": {
+        "name": "Last located"
+      },
+      "last_locked": {
+        "name": "Last locked"
+      },
+      "last_lost": {
+        "name": "Last lost"
+      },
+      "last_wiped": {
+        "name": "Last wiped"
+      },
+      "location_accuracy": {
+        "name": "Location accuracy"
+      },
+      "location_type": {
+        "name": "Location type",
+        "state": {
+          "cellular": "Cellular",
+          "gps": "GPS",
+          "wifi": "Wi-Fi"
+        }
+      },
+      "owner": {
+        "name": "Owner"
+      }
+    }
+  },
   "exceptions": {
     "account_not_initialized": {
       "message": "Account not initialized: {entry}"
@@ -64,6 +169,9 @@
     },
     "album_type_not_specified": {
       "message": "Album type not specified"
+    },
+    "cannot_connect": {
+      "message": "An error occurred while connecting to iCloud: {error}"
     },
     "config_entry_not_found": {
       "message": "Config entry not found for account: {entry}"
@@ -80,6 +188,9 @@
     "invalid_view_type": {
       "message": "Invalid album view type"
     },
+    "no_device_found": {
+      "message": "No iCloud device found"
+    },
     "photo_not_found": {
       "message": "Photo not found"
     },
@@ -88,6 +199,15 @@
     },
     "unsupported_media_type": {
       "message": "Unsupported media type"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "include_completed": "Include completed reminders"
+        }
+      }
     }
   },
   "services": {

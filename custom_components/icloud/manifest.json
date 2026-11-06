@@ -1,23 +1,33 @@
 {
   "domain": "icloud",
-  "name": "Apple iCloud (security key fork)",
+  "name": "Apple iCloud",
+  "categories": [
+    "presence_location.phones_companion_apps",
+    "productivity_information.calendars_todos",
+    "productivity_information.documents_photos"
+  ],
   "codeowners": [
-    "@mogarber"
+    "@Quentame",
+    "@nzapponi",
+    "@timlaing"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [
     "http"
   ],
-  "documentation": "https://github.com/mogarber/ha-icloud-fido",
+  "documentation": "https://www.home-assistant.io/integrations/icloud",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/mogarber/ha-icloud-fido/issues",
   "loggers": [
     "keyrings.alt",
     "pyicloud"
   ],
   "requirements": [
-    "pyicloud==2.7.0"
+    "pyicloud==2026.10.1"
   ],
-  "version": "2026.10.0.1"
+  "version": "2026.11.0.100",
+  "issue_tracker": "https://github.com/mogarber/ha-icloud-fido/issues"
 }
