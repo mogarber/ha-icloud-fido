@@ -6,6 +6,7 @@ import operator
 from typing import TYPE_CHECKING, Any
 
 from pyicloud.exceptions import (
+    PyiCloudAuthRequiredException,
     PyiCloudFailedLoginException,
     PyiCloudNoDevicesException,
     PyiCloudServiceNotActivatedException,
@@ -137,6 +138,10 @@ class IcloudAccount:
         try:
             # Gets device owners infos
             user_info = self.api.devices.user_info
+        except (PyiCloudFailedLoginException, PyiCloudAuthRequiredException) as err:
+            # Find My signs in again when Apple rejects the saved session.
+            self._handle_rejected_session(err)
+            return
         except (
             PyiCloudServiceNotActivatedException,
             PyiCloudNoDevicesException,
@@ -180,6 +185,10 @@ class IcloudAccount:
             # explicitly refresh with locate=True to get a fresh GPS fix on
             # every poll instead of Apple's cached location.
             api_devices.refresh(locate=True)
+        except (PyiCloudFailedLoginException, PyiCloudAuthRequiredException) as err:
+            self._handle_rejected_session(err)
+            dispatcher_send(self.hass, self.signal_device_update)
+            return
         except Exception as err:  # noqa: BLE001
             _LOGGER.error("Unknown iCloud error: %s", err)
             self._fetch_interval = 2
@@ -231,6 +240,20 @@ class IcloudAccount:
             dispatcher_send(self.hass, self.signal_device_new)
 
         self._schedule_next_fetch()
+
+    def _handle_rejected_session(self, err: Exception) -> None:
+        """Ask the user to log in again after Apple rejected the session."""
+        _LOGGER.error(
+            "Apple rejected the iCloud sign-in for '%s'; log in again from the "
+            "Integrations page: %s",
+            self._config_entry.data[CONF_USERNAME],
+            err,
+        )
+        # An API waiting for 2FA can finish the sign-in. Otherwise the reauth
+        # flow has to start over with a new one.
+        if self.api is not None and not self.api.requires_2fa:
+            self.api = None
+        self._require_reauth()
 
     def _require_reauth(self):
         """Require the user to log in again."""
@@ -332,7 +355,11 @@ class IcloudAccount:
         if self.api is None:
             return
 
-        self.api.authenticate()
+        try:
+            self.api.authenticate()
+        except PyiCloudFailedLoginException as err:
+            self._handle_rejected_session(err)
+            return
         self.update_devices()
 
     def get_devices_with_name(self, name: str) -> list[Any]:

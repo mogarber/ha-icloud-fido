@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 
 import probatio
 from pyicloud.exceptions import (
+    PyiCloudAuthRequiredException,
     PyiCloudException,
     PyiCloudFailedLoginException,
     PyiCloudNoDevicesException,
@@ -182,6 +183,12 @@ class IcloudFlowHandler(ConfigFlow, domain=DOMAIN):
             )
             if not devices:
                 raise PyiCloudNoDevicesException  # noqa: TRY301
+        except (PyiCloudFailedLoginException, PyiCloudAuthRequiredException) as error:
+            _LOGGER.error("Apple rejected the iCloud session: %s", error)
+            self.api = None
+            return self._show_setup_form(
+                user_input, {CONF_PASSWORD: "invalid_auth"}, step_id
+            )
         except PyiCloudServiceNotActivatedException, PyiCloudNoDevicesException:
             _LOGGER.error("No device found in the iCloud account: %s", self._username)
             self.api = None

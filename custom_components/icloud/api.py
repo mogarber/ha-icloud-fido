@@ -17,7 +17,11 @@ from fido2.webauthn import (
     UserVerificationRequirement,
 )
 from pyicloud import PyiCloudService
-from pyicloud.exceptions import PyiCloudException
+from pyicloud.exceptions import (
+    PyiCloudAPIResponseException,
+    PyiCloudException,
+    PyiCloudFailedLoginException,
+)
 from pyicloud.utils import b64_encode
 
 _LOGGER = logging.getLogger(__name__)
@@ -26,6 +30,10 @@ SECURITY_KEY_TIMEOUT = 60
 
 FSA_CHALLENGE = "fsaChallenge"
 KEY_NAMES = "keyNames"
+
+# What pyicloud saves from one sign-in and sends along with the next. The trust
+# token and client ID are not listed: they identify this installation.
+STALE_SESSION_KEYS = ("scnt", "session_id", "auth_attributes", "session_token")
 
 
 class SecurityKeyError(Exception):
@@ -68,6 +76,31 @@ class IcloudService(PyiCloudService):
     finish signing in. Apple still returns that challenge as JSON, so ask for
     it there when the HTML page did not provide it.
     """
+
+    def _srp_authentication(self, pause_2fa: bool = False) -> bool:
+        """Sign in with the password, without an expired session if need be.
+
+        pyicloud sends the saved session's headers with a new password sign-in,
+        and Apple can answer 400 once that session has expired. Drop it and try
+        once more.
+        """
+        try:
+            return super()._srp_authentication(pause_2fa=pause_2fa)
+        except PyiCloudFailedLoginException as err:
+            cause = err.__cause__
+            if not (
+                isinstance(cause, PyiCloudAPIResponseException)
+                and cause.code == 400
+                and any(self.session.data.get(key) for key in STALE_SESSION_KEYS)
+            ):
+                raise
+            _LOGGER.warning(
+                "Apple refused to sign in with the saved session; retrying without it"
+            )
+            for key in STALE_SESSION_KEYS:
+                self.session.data.pop(key, None)
+            self.session.cookies.clear()
+            return super()._srp_authentication(pause_2fa=pause_2fa)
 
     def _get_mfa_auth_options(self) -> dict[str, Any]:
         """Retrieve the 2FA options, including any security key challenge."""
