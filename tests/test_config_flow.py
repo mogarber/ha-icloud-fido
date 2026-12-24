@@ -592,6 +592,34 @@ async def test_validate_2fa_code_not_provided(hass: HomeAssistant) -> None:
     assert result["errors"] == {"base": "validate_verification_code"}
 
 
+@pytest.mark.usefixtures("service_2fa")
+async def test_2fa_code_field_omitted(hass: HomeAssistant) -> None:
+    """Test submitting the code form without the optional code field."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_USER},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    assert result["errors"] == {}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={CONF_USERNAME: USERNAME, CONF_PASSWORD: PASSWORD},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == CONF_VERIFICATION_CODE
+    assert result["errors"] == {}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={}
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == CONF_VERIFICATION_CODE
+    assert result["errors"] == {"base": "validate_verification_code"}
+
+
 async def test_2fa_code_failed_request(
     hass: HomeAssistant, service_2fa_failed_request: MagicMock
 ) -> None:
