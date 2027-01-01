@@ -36,6 +36,7 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
 )
+from .recovery import async_claim_attempt
 
 CONF_TRUSTED_DEVICE = "trusted_device"
 CONF_VERIFICATION_CODE = "verification_code"
@@ -239,10 +240,21 @@ class IcloudFlowHandler(ConfigFlow, domain=DOMAIN):
         self._description_placeholders = {"username": entry_data[CONF_USERNAME]}
 
         # Get the API from the existing entry runtime data
-        self.api = self._get_reauth_entry().runtime_data.api
+        entry = self._get_reauth_entry()
+        self.api = entry.runtime_data.api
         # Any security key challenge this API holds is from when the entry
         # last set up, and Apple only accepts a fresh one.
         self._refresh_challenge = True
+
+        # Often only the API in memory is bad and the saved session still works,
+        # so start over from disk before asking the user for anything.
+        if async_claim_attempt(self.hass, entry.entry_id, "reauth") and (
+            api := await self._async_new_session(entry_data)
+        ):
+            self.api = api
+            if not api.requires_2fa and not api.requires_2sa:
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                return self.async_abort(reason="reauth_successful")
 
         # If the API is None, it means the existing entry was never successfully authenticated,
         # so we need to show the setup form again to get the password.
@@ -252,6 +264,24 @@ class IcloudFlowHandler(ConfigFlow, domain=DOMAIN):
         # If the API is not None, it means the existing entry was successfully authenticated before,
         # so we can proceed to the reauth_confirm step to trigger 2FA challenge.
         return await self.async_step_reauth_confirm()
+
+    async def _async_new_session(
+        self, entry_data: Mapping[str, Any]
+    ) -> IcloudService | None:
+        """Sign in again with a new API object, from the saved session."""
+        try:
+            return await self.hass.async_add_executor_job(
+                IcloudService,
+                entry_data[CONF_USERNAME],
+                entry_data[CONF_PASSWORD],
+                Store(self.hass, STORAGE_VERSION, STORAGE_KEY).path,
+                True,
+                None,
+                entry_data.get(CONF_WITH_FAMILY, DEFAULT_WITH_FAMILY),
+            )
+        except PyiCloudException as error:
+            _LOGGER.debug("Could not start a new iCloud session: %s", error)
+            return None
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None

@@ -22,6 +22,16 @@ def icloud_not_create_dir():
         yield
 
 
+@pytest.fixture(autouse=True)
+def new_session() -> Generator[None]:
+    """Keep reauth from signing in to Apple with a new session."""
+    with patch(
+        "custom_components.icloud.config_flow.IcloudFlowHandler._async_new_session",
+        return_value=None,
+    ):
+        yield
+
+
 @pytest.fixture(name="icloud_client")
 def mock_icloud_client() -> Generator[AsyncMock]:
     """Mock iCloud client."""

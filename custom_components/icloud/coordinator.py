@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .account import IcloudConfigEntry
 from .const import DOMAIN
+from .recovery import async_recover_session, is_session_error
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -120,6 +121,8 @@ class IcloudCalendarCoordinator(DataUpdateCoordinator[dict[str, IcloudCalendarDa
         try:
             return await self.hass.async_add_executor_job(self._fetch)
         except PyiCloudException as err:
+            if is_session_error(err):
+                async_recover_session(self.hass, self.config_entry)
             raise UpdateFailed(f"Error fetching calendars: {err}") from err
 
 
@@ -306,6 +309,8 @@ class IcloudRemindersCoordinator(DataUpdateCoordinator[dict[str, IcloudReminderL
         try:
             data = await self.hass.async_add_executor_job(self._fetch)
         except REMINDERS_ERRORS as err:
+            if is_session_error(err):
+                async_recover_session(self.hass, self.config_entry)
             raise UpdateFailed(f"Error fetching reminders: {err}") from err
 
         self._warn_if_undecoded()

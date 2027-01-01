@@ -15,6 +15,9 @@ Apple never sends a code. Setup then stops with "Failed to send verification cod
   the security key challenge in it. This fork asks Apple for that challenge as JSON.
 - **Reauthentication works.** Apple asks you to sign in again every couple of months. The reauth flow gets a fresh
   challenge before you touch the key, and every retry after a failure gets a new one too.
+- **A broken session repairs itself.** If Calendar or Reminders stops because the session in memory went bad, the
+  integration reloads from the saved session, at most once an hour. Reauthentication also tries the saved session
+  first, and only asks for the key if Apple still wants it.
 - **Clear errors.** The flow tells you when no key is connected, when the key wasn't touched within 60 seconds, or
   when Apple rejected the key.
 - **Newer pyicloud.** It uses pyicloud 2.7.0, which can read Reminders on accounts with Advanced Data Protection.
